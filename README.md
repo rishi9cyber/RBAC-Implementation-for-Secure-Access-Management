@@ -1,46 +1,53 @@
-# Role-Based Access Control | Identity Security Lab
+# RBAC Policy Engine
 
-A portfolio lab exploring least-privilege authorization and directory-based role assignment using Java and PowerShell.
+A dependency-free Python 3.10+ authorization lab demonstrating role-based permissions, department scope, identity status and separation of duties.
 
-## Architecture
-
-```mermaid
-flowchart LR
- U[Identity] --> R[Role assignment]
- R --> P[Permission mapping]
- P --> A[Authorization decision]
- R --> D[Active Directory group]
-```
-
-## Repository guide
-
-| File | Purpose |
-|---|---|
-| `src` | Java authorization example |
-| `Scripts` | PowerShell directory assignment example |
-
-## Getting started
-
-Clone this repository and inspect the examples:
+## Run the tests
 
 ```bash
-git clone https://github.com/rishi9cyber/RBAC-Implementation-for-Secure-Access-Management.git
-cd RBAC-Implementation-for-Secure-Access-Management
+python -m unittest -v
 ```
 
-The examples are stored in extensionless files. Review and adapt them into appropriately named Java and PowerShell source files before execution. Directory operations require a disposable AD lab, the ActiveDirectory module and delegated permissions.
+Eight unit tests passed in a local development environment.
 
-## Governance design
+## Design
 
-- Separate business roles from technical entitlements.
-- Require independent approval for privileged assignments.
-- Apply least privilege and separation of duties.
-- Review memberships periodically and remove obsolete access.
+```mermaid
+flowchart TD
+ A[Trusted identity and resource context] --> B{Active and in scope?}
+ B -->|No| D[Deny]
+ B -->|Yes| C{Known roles and no conflict?}
+ C -->|No| D
+ C -->|Yes| E{Permission granted?}
+ E -->|Yes| F[Allow]
+ E -->|No| D
+```
 
-## Validation roadmap
+| Role | Permissions |
+|---|---|
+| viewer | read |
+| editor | read, write |
+| approver | approve |
 
-Test allowed and denied access, unknown roles, role removal, conflicting permissions and audit evidence. These are proposed tests, not verified results.
+Editor and approver are mutually exclusive. The policy denies inactive identities, unknown roles, cross-department access and actions without an explicit grant.
 
-## Scope
+## Example
 
-Educational examples, not a production-ready IAM platform. No employer data or internal configurations are required.
+```python
+from rbac import Identity, authorize
+user = Identity("demo", "Finance", frozenset({"viewer"}))
+print(authorize(user, "read", "Finance"))
+print(authorize(user, "write", "Finance"))
+```
+
+## Test coverage
+
+Eight cases cover read access, approval access, default deny, cross-department access, inactive identities, conflicting roles, unknown roles and an empty role set after revocation.
+
+## Trust boundaries and limitations
+
+The caller must supply authenticated, trusted identity attributes and authoritative resource department metadata. This module does not authenticate users, persist role assignments, integrate with AD or enforce authorization at a network boundary. Revocation is represented by a new identity snapshot; session invalidation is outside scope. Production integration would require trusted attribute resolution, centralized audit logging and policy lifecycle controls.
+
+The extensionless `src` and `Scripts` files are retained legacy examples, not part of the tested engine. The PowerShell example modifies directory descriptions rather than enforcing group membership; do not run it in production.
+
+All test identities are fictional.
